@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pantau Balikpapan
 
-## Getting Started
+Aplikasi peta interaktif untuk mengumpulkan dan memantau CCTV publik di wilayah **Kota Balikpapan** dan koridor **Tol Balikpapan–Samarinda (Balsam)**. Dibangun menggunakan **Next.js (App Router)**, **shadcn/ui**, dan **mapcn** (MapLibre GL).
 
-First, run the development server:
+## Fitur Utama
+
+- **Peta Interaktif `mapcn` Full-Screen** dengan clustering otomatis saat zoom-out, marker berkode warna status (**Hijau** = Live, **Merah** = Offline, **Abu-abu** = Portal Resmi), dan sinkronisasi otomatis tema **Light/Dark**.
+- **Pencarian & Filter Lengkap**: cari berdasarkan nama simpang/jalan, filter per **6 Kecamatan** di Balikpapan, kategori (**Lalu Lintas**, **Rawan Banjir**, **Tol & Akses**, **Ruang Publik**), hanya Live, serta daftar **Favorit** (`localStorage`).
+- **Lokasi Saya (CCTV Terdekat)**: gunakan GPS browser untuk menandai lokasi Anda di peta dan mengurutkan titik CCTV dari jarak terdekat.
+- **Single-View & Split-View (Maks 4 Kamera)**: klik marker untuk langsung menonton stream inline (HLS / MJPEG / Snapshot / Iframe), atau pin hingga 4 kamera sekaligus ke mode grid 2×2.
+- **Share Deep Link**: salin link langsung ke titik CCTV tertentu (`/?cctv=<slug>`).
+- **Proxy Stream & Cek Status Server-Side**:
+  - `GET /api/stream?url=...` — proxy HLS (`.m3u8` + segment rewriting) & media stream untuk mengatasi CORS/HTTP mixed-content, dilindungi SSRF allowlist sesuai katalog kamera.
+  - `GET /api/status` & `GET /api/cameras?probe=1` — pengecekan status online/offline otomatis dengan cache di server (90 detik) + sinkronisasi ringan metadata Tol Balsam dari BPJT.
+
+## Menjalankan Secara Lokal
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
+pnpm install
 pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Self-Host di VPS dengan Docker
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+cp .env.example .env
+docker compose up -d --build
+```
 
-## Learn More
+Aplikasi akan berjalan di port `3000` (siap diletakkan di belakang Nginx / Caddy / Traefik untuk HTTPS).
 
-To learn more about Next.js, take a look at the following resources:
+## Menambah / Mengubah Titik CCTV
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Semua data titik CCTV disimpan secara terstruktur di `src/data/balikpapan-cctv.ts` dan diakses melalui lapisan repository modular `src/lib/cctv-repository.ts`.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Untuk menambahkan stream HLS publik baru (termasuk dari MediaMTX/RTSP di VPS), cukup tambahkan entri baru atau ubah `streamType: "hls"` beserta `streamUrl` pada `src/data/balikpapan-cctv.ts`.
+- Jika di masa depan ingin bermigrasi ke **SQLite / PostgreSQL (Drizzle/Prisma)**, cukup ganti implementasi `CctvRepository` di `src/lib/cctv-repository.ts` tanpa mengubah UI atau API route.
