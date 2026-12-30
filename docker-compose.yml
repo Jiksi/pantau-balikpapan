@@ -1,3 +1,5 @@
+version: "3.8"
+
 services:
   pantau-balikpapan:
     build:
@@ -6,14 +8,12 @@ services:
     container_name: pantau-balikpapan
     restart: unless-stopped
     ports:
-      - "3000:3000"
+      - "${HOST_PORT:-3000}:3000"
     environment:
       - NODE_ENV=production
       - PORT=3000
       - HOSTNAME=0.0.0.0
-      # Opsional: tambah domain media tambahan (pisahkan koma) untuk proxy /api/stream
       - EXTRA_ALLOWED_STREAM_HOSTS=${EXTRA_ALLOWED_STREAM_HOSTS:-}
-      # Set ke "true" hanya jika memakai MediaMTX/RTSP-to-HLS lokal di jaringan Docker/VPS yang sama
       - ALLOW_LOCAL_MEDIA_PROXY=${ALLOW_LOCAL_MEDIA_PROXY:-false}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/cameras >/dev/null 2>&1 || exit 1"]
